@@ -20,7 +20,6 @@ public class MainActivity extends Activity {
 
     private static final long COLD_THRESHOLD_MS = 350L;
     private static final long COLD_RETRY_DELAY_MS = 1200L;
-    private static final long WARM_RETRY_DELAY_MS = 700L;
     private static final long FALLBACK_RETRY_DELAY_MS = 1800L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -71,12 +70,14 @@ public class MainActivity extends Activity {
         super.onStop();
         if (firstLaunched && !secondScheduled) {
             secondScheduled = true;
-            long stopCost = SystemClock.elapsedRealtime() - firstLaunchTime;
-            long delay = (stopCost >= COLD_THRESHOLD_MS)
-                    ? COLD_RETRY_DELAY_MS
-                    : WARM_RETRY_DELAY_MS;
             handler.removeCallbacks(secondLaunchTask);
-            handler.postDelayed(secondLaunchTask, delay);
+            long stopCost = SystemClock.elapsedRealtime() - firstLaunchTime;
+            if (stopCost < COLD_THRESHOLD_MS) {
+                firstLaunched = false;
+                exitQuietly();
+            } else {
+                handler.postDelayed(secondLaunchTask, COLD_RETRY_DELAY_MS);
+            }
         }
     }
 
